@@ -54,6 +54,9 @@ chord_type = {frozenset([0,4,7]): "Major",
                 frozenset([0,2,3,7,9]): "m6/9",
                 frozenset([0,2,3,5,7,10]): "m11",
                 frozenset([0,2,3,5,7,11]): "mMaj11",
+                frozenset([0,2,4,7,9,10]): "13",
+                frozenset([0,2,4,7,9,11]): "Maj13",
+                frozenset([0,2,3,7,11]): "mMaj9",
             }
 quality_intervals = {name: sorted(intervals) for intervals, name in chord_type.items()}
 
@@ -68,6 +71,8 @@ def get_onset_times(file_path):
     start_trim = int(0.3*sr)
     end_trim = int(0.3*sr)
     y = y[start_trim:-end_trim]
+    if len(y) == 0:
+        return ([], 0)
     onset_times = librosa.onset.onset_detect(y=y, sr=sr, units = 'time', delta = 0.12)
     for time in onset_times:
         sample_idx = int(time * sr)
@@ -101,7 +106,7 @@ def detect_midi(raw, sr) -> int | None:
     note_number = round(frequency_to_pitch(note_frequency))
     return note_number
 
-def identify_chord(pitch_classes, chord_type):
+def identify_chord(pitch_classes, chord_type, detected_bass):
     best_confidence = float("-inf")
     best_candidate = None
     for root in pitch_classes:
@@ -112,6 +117,10 @@ def identify_chord(pitch_classes, chord_type):
             if confidence > best_confidence:
                 best_confidence = confidence
                 best_candidate = (root, name)
+            elif confidence == best_confidence and root == detected_bass:
+                best_confidence = confidence
+                best_candidate = (root, name)
+
     return (best_candidate, best_confidence)
 
 #Function to filter voicings by their minimum fret. In other words if 2 voicings both start at the 5th fret, for example, remove one of them.
