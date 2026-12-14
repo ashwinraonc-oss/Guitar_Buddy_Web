@@ -1,8 +1,14 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, Request, HTTPException
 import os, tempfile
 from detection.detect_chord import detect_midi, identify_chord, get_onset_times, get_voicings
 from fastapi.middleware.cors import CORSMiddleware
 from detection.data.dataBuilding.DBLookUp import chord_voicings
+import psutil, os
+
+def log_mem(label): #memory logging function
+    mb = psutil.Process(os.getpid()).memory_info().rss / (1024 * 1024)
+    print(f"[MEM] {label}: {mb:.1f} MB")
+
 origins = [
     "http://localhost:5173",
     "http://localhost:5174"
@@ -54,6 +60,7 @@ chord_type = {frozenset([0,4,7]): "Major",
             frozenset([0,2,3,5,7,11]): "mMaj11",
             }
 quality_intervals = {name: sorted(intervals) for intervals, name in chord_type.items()}
+MAX_BYTES = 2 * 1024 * 1024 #file size limit
 
 app = FastAPI()
 
@@ -72,15 +79,21 @@ def health():
 async def lookup_voicing(root: int, quality: str):
     return {"voicings": get_voicings(root, quality)}
 @app.post("/detect")
-async def detect(file: UploadFile = File(...)):
+async def detect(request: Request, file: UploadFile = File(...)):
+    content_length = request.headers.get("content-length")
+    if content_length is None or int(content_length) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Recording too Long")
     note_set = set()
     contents = await file.read()
+    log_mem("after file.read()")
     midi_notes = []
     with tempfile.NamedTemporaryFile(delete = False, suffix = ".wav") as tmp:
         tmp.write(contents)
+        del contents #late addition to free up space so render server stops running out of memory
         temp_path = tmp.name
     try:
         note_array, sr = get_onset_times(temp_path)
+        log_mem("after get_onset_times")
         for note in note_array:
             midi = detect_midi(note, sr)
             if midi is not None:
@@ -94,6 +107,7 @@ async def detect(file: UploadFile = File(...)):
     finally:os.remove(temp_path)
     
     candidate, confidence = identify_chord(note_set, chord_type)
+    log_mem("after identify_chord")
     if candidate is not None and confidence >= 0.65:
         root = note_dictionary[candidate[0]]
         root_num = candidate[0]
