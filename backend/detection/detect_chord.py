@@ -146,6 +146,6 @@ def get_voicings(root_num, quality, detected_bass = None):
             voicing_lookup = [(b, v) for b, v in voicing_lookup if all(fret <= 16 for fret in v if fret != -1)]
             voicing_lookup = sort_voicings(voicing_lookup, detected_bass)
     return [frets for _, frets in voicing_lookup]
-    
+ 
             
 
