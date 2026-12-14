@@ -109,7 +109,7 @@ async def detect(request: Request, file: UploadFile = File(...)):
 
     finally:os.remove(temp_path)
     
-    candidate, confidence = identify_chord(note_set, chord_type)
+    candidate, confidence = identify_chord(note_set, chord_type, detected_bass)
     log_mem("after identify_chord")
     if candidate is not None and confidence >= 0.65:
         root = note_dictionary[candidate[0]]
