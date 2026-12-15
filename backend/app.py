@@ -1,13 +1,22 @@
-from fastapi import FastAPI, UploadFile, File, Request, HTTPException
+from fastapi import FastAPI, UploadFile, File, Request, HTTPException, BackgroundTasks
 import os, tempfile
 from detection.detect_chord import detect_midi, identify_chord, get_onset_times, get_voicings
 from fastapi.middleware.cors import CORSMiddleware
 from detection.data.dataBuilding.DBLookUp import chord_voicings
 import psutil, os
+import requests
 
 def log_mem(label): #memory logging function
     mb = psutil.Process(os.getpid()).memory_info().rss / (1024 * 1024)
     print(f"[MEM] {label}: {mb:.1f} MB")
+
+NTFY_TOPIC = "chord-ghost-alerts-Guitarify"
+
+def notify_request(message: str):
+    try:
+        requests.post(f"https://ntfy.sh/{NTFY_TOPIC}", data=message, timeout=2)
+    except Exception:
+        pass
 
 origins = [
     "http://localhost:5173",
@@ -82,10 +91,11 @@ def health():
 async def lookup_voicing(root: int, quality: str):
     return {"voicings": get_voicings(root, quality)}
 @app.post("/detect")
-async def detect(request: Request, file: UploadFile = File(...)):
+async def detect(request: Request, file: UploadFile = File(...), background_tasks: BackgroundTasks = BackgroundTasks()):
     content_length = request.headers.get("content-length")
     if content_length is None or int(content_length) > MAX_BYTES:
         raise HTTPException(status_code=413, detail="Recording too Long")
+    background_tasks.add_task(notify_request, "New /detect request")
     note_set = set()
     contents = await file.read()
     log_mem("after file.read()")
