@@ -77,6 +77,8 @@ def get_onset_times(file_path):
     for time in onset_times:
         sample_idx = int(time * sr)
         sample_array.append(sample_idx)
+    if not sample_array: #if there is audio in the file, but librosa doesn't detect any onsets
+        return ([],0)
     for i in range(len(sample_array)-1):
         note_array.append(y[sample_array[i]:sample_array[i+1]])
     note_array.append(y[sample_array[-1]:])
