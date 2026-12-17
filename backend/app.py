@@ -14,7 +14,8 @@ NTFY_TOPIC = "chord-ghost-alerts-Guitarify"
 
 def notify_request(message: str):
     try:
-        requests.post(f"https://ntfy.sh/{NTFY_TOPIC}", data=message, timeout=5)
+        r = requests.post(f"https://ntfy.sh/{NTFY_TOPIC}", data=message, timeout=5)
+        print(f"[NTFY] sent, status={r.status_code}, body={r.text}", flush=True)
     except Exception as e:
         print(f"[NTFY] notify failed: {e}", flush=True)
 
