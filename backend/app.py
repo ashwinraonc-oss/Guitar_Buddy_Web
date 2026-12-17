@@ -14,9 +14,9 @@ NTFY_TOPIC = "chord-ghost-alerts-Guitarify"
 
 def notify_request(message: str):
     try:
-        requests.post(f"https://ntfy.sh/{NTFY_TOPIC}", data=message, timeout=2)
-    except Exception:
-        pass
+        requests.post(f"https://ntfy.sh/{NTFY_TOPIC}", data=message, timeout=5)
+    except Exception as e:
+        print(f"[NTFY] notify failed: {e}", flush=True)
 
 origins = [
     "http://localhost:5173",

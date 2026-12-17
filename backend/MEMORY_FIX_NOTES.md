@@ -159,6 +159,44 @@ pattern (multiple chord detections per session), this is good news: the
 plateau is a one-time cost per process, not a per-request leak, and repeated
 detections within a session shouldn't keep climbing further.
 
+## Follow-up crash found in production (sibling edge case to fix #3)
+
+A real user hit an unhandled `500` on `/detect`. Render's traceback pointed to
+`detect_chord.py`, inside `get_onset_times`, at:
+
+```python
+note_array.append(y[sample_array[-1]:])
+```
+
+This is the same function the empty-audio guard (fix #3 above) was added to,
+but it's a different edge case that guard didn't cover:
+
+- Fix #3's `if len(y) == 0: return ([], 0)` only catches audio that's empty
+  *after trimming*.
+- It does **not** catch the case where `y` has real audio, but
+  `librosa.onset.onset_detect` finds **zero onsets** in it — e.g. a very
+  short recording, a sustained tone with no sharp attack, or audio that's
+  just quiet/noisy enough that nothing reads as a transient.
+- In that case `sample_array` stays `[]`, and `sample_array[-1]` on the final
+  line throws `IndexError: list index out of range`, crashing the whole
+  request instead of degrading gracefully.
+
+**Fix applied:** added a second guard, right after `sample_array` is built,
+mirroring the existing style:
+
+```python
+if not sample_array:
+    return ([], 0)
+```
+
+This routes the no-onsets-detected case into the same graceful
+"Unknown Chord Voicing" path in `app.py` that empty audio already takes,
+instead of a 500.
+
+**Takeaway:** an empty-input guard doesn't automatically cover every
+downstream-empty-list case — `len(y) == 0` and `len(sample_array) == 0` are
+independent conditions that both needed their own check.
+
 ## Open items (not yet resolved as of this writing)
 
 - The ~490 MB plateau itself can't be reduced by fixing anything in this
