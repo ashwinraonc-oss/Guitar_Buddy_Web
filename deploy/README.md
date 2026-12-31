@@ -29,16 +29,21 @@ Backend tests: `cd backend && pip install -r requirements-dev.txt && python -m p
 
 **Settings → Rules → Rulesets → New branch ruleset**, targeting the default branch:
 
-- Require a pull request before merging, with 1 approval
+- Require a pull request before merging, with **0** required approvals
+- Under that, turn on **Require review from Code Owners**
 - Require status checks: `backend`, `frontend`, `images`
 - Block force pushes
 
-GitHub doesn't let you approve your own pull request, so first add a second
-person under **Settings → Collaborators**. Approvals only count from people with
-write access.
+App changes can then be merged as soon as the checks pass. Changes to the build
+and deploy files listed in `.github/CODEOWNERS` also need an approval from one of
+the people named there.
+
+GitHub doesn't let you approve your own pull request, and code owners need write
+access, so add the other person under **Settings → Collaborators** first.
 
 Leave the bypass list empty. Do this before turning on deploys: without it,
-anything pushed to `main` goes straight to the server.
+anything pushed to `main` goes straight to the server. To check it, open a pull
+request that edits a file in `deploy/` and confirm that GitHub asks for a review.
 
 ### 2. Make the images public (repository owner)
 
