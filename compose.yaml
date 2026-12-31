@@ -1,0 +1,38 @@
+name: guitar-buddy
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  backend:
+    <<: *hardening
+    image: ${IMAGE_PREFIX:-ghcr.io/ashwinraonc-oss}/guitar-buddy-backend:${IMAGE_TAG:-local}
+    build: ./backend
+    environment:
+      # Empty turns the phone notifications off.
+      NTFY_TOPIC: ${NTFY_TOPIC-chord-ghost-alerts-Guitarify}
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 1
+    pids_limit: 128
+
+  web:
+    <<: *hardening
+    image: ${IMAGE_PREFIX:-ghcr.io/ashwinraonc-oss}/guitar-buddy-web:${IMAGE_TAG:-local}
+    build: ./frontend/Chord-Ghost
+    depends_on:
+      backend: { condition: service_healthy }
+    # Loopback only: the host's HTTPS reverse proxy is the public entry point.
+    ports: ["127.0.0.1:${WEB_PORT:-8325}:8080"]
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64

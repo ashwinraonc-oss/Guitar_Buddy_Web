@@ -1,0 +1,7 @@
+# Changes to how the app is built and deployed need a review from one of these
+# people. Nothing else does. See deploy/README.md.
+/.github/      @BenoitSean @ashwinraonc-oss
+/deploy/       @BenoitSean @ashwinraonc-oss
+/compose.yaml  @BenoitSean @ashwinraonc-oss
+Dockerfile     @BenoitSean @ashwinraonc-oss
+nginx.conf     @BenoitSean @ashwinraonc-oss

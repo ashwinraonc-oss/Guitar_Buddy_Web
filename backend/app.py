@@ -10,9 +10,11 @@ def log_mem(label): #memory logging function
     mb = psutil.Process(os.getpid()).memory_info().rss / (1024 * 1024)
     print(f"[MEM] {label}: {mb:.1f} MB")
 
-NTFY_TOPIC = "chord-ghost-alerts-Guitarify"
+NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "chord-ghost-alerts-Guitarify") #set to "" to turn notifications off
 
 def notify_request(message: str):
+    if not NTFY_TOPIC:
+        return
     try:
         r = requests.post(f"https://ntfy.sh/{NTFY_TOPIC}", data=message, timeout=5)
         print(f"[NTFY] sent, status={r.status_code}, body={r.text}", flush=True)
