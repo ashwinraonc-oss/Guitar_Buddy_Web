@@ -60,13 +60,16 @@ chord_type = {frozenset([0,4,7]): "Major",
             }
 quality_intervals = {name: sorted(intervals) for intervals, name in chord_type.items()}
 
+#A small compressed file can hold hours of audio, enough to run the server out of memory
+MAX_SECONDS = 60
+
 #takes audio from user, trims the start and end of the file, 
 #then finds the points at which the audio file peaks.
 #Returns an array of a list of amplitudes of the onsets.
 def get_onset_times(file_path):
     sample_array = [] #holds index of each onset start
     note_array = [] #holds the actual audio chunks of the recording
-    y, sr = librosa.load(file_path)
+    y, sr = librosa.load(file_path, duration=MAX_SECONDS)
     y, _ = librosa.effects.trim(y)
     start_trim = int(0.3*sr)
     end_trim = int(0.3*sr)

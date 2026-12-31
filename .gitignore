@@ -25,3 +25,6 @@ node_modules/
 
 # --- Blender auto-backup files ---
 *.blend1
+
+# --- Local settings and secrets ---
+.env
